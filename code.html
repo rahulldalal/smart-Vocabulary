@@ -1,0 +1,307 @@
+1. Mock Data (client/src/lib/mockData.ts)
+Stores the vocabulary words, user stats, and activity data.
+
+import { Calendar, Book, Brain, LayoutDashboard, User, Settings, LogOut } from "lucide-react";
+export const navItems = [
+  { label: "Dashboard", icon: LayoutDashboard, href: "/" },
+  { label: "Vocabulary", icon: Book, href: "/vocabulary" },
+  { label: "Practice", icon: Brain, href: "/practice" },
+  { label: "Profile", icon: User, href: "/profile" },
+  { label: "Settings", icon: Settings, href: "/settings" },
+];
+export interface Word {
+  id: string;
+  term: string;
+  pronunciation: string;
+  partOfSpeech: string;
+  definition: string;
+  example: string;
+  synonyms: string[];
+  difficulty: "Beginner" | "Intermediate" | "Advanced";
+  mastery: number; // 0-100
+  lastPracticed?: string;
+}
+export const words: Word[] = [
+  {
+    id: "1",
+    term: "Ephemeral",
+    pronunciation: "/əˈfem(ə)rəl/",
+    partOfSpeech: "adjective",
+    definition: "Lasting for a very short time.",
+    example: "Fashions are ephemeral, changing with every season.",
+    synonyms: ["Transitory", "Fleeting", "Short-lived"],
+    difficulty: "Intermediate",
+    mastery: 85,
+    lastPracticed: "2023-10-25",
+  },
+  // ... more words ...
+  {
+    id: "10",
+    term: "Epoch",
+    pronunciation: "/ˈepək/",
+    partOfSpeech: "noun",
+    definition: "A period of time in history or a person's life, typically one marked by notable events or particular characteristics.",
+    example: "The Victorian epoch.",
+    synonyms: ["Era", "Age", "Period"],
+    difficulty: "Intermediate",
+    mastery: 80,
+  },
+];
+export const userStats = {
+  totalWordsLearned: 124,
+  currentStreak: 12,
+  dailyGoal: 5,
+  dailyProgress: 3,
+  accuracy: 87,
+  xp: 4500,
+  level: 5,
+};
+export const activityData = [
+  { day: "Mon", words: 4 },
+  { day: "Tue", words: 7 },
+  { day: "Wed", words: 5 },
+  { day: "Thu", words: 8 },
+  { day: "Fri", words: 12 },
+  { day: "Sat", words: 6 },
+  { day: "Sun", words: 9 },
+];
+
+2. Layout Component (client/src/components/Layout.tsx)
+Handles the sidebar, mobile navigation, and responsive structure.
+
+import React from "react";
+import { Link, useLocation } from "wouter";
+import { navItems } from "@/lib/mockData";
+import { cn } from "@/lib/utils";
+import { Menu, X, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+export default function Layout({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  const [isMobileOpen, setIsMobileOpen] = React.useState(false);
+  const NavContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="p-6 flex items-center gap-3">
+        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-primary/20">
+          AI
+        </div>
+        <div>
+          <h1 className="font-bold text-lg tracking-tight">VocabBuilder</h1>
+          <p className="text-xs text-muted-foreground">Smart Learning</p>
+        </div>
+      </div>
+      <div className="flex-1 px-4 py-4 space-y-1">
+        {navItems.map((item) => {
+          const isActive = location === item.href;
+          return (
+            <Link key={item.href} href={item.href}>
+              <a
+                className={cn(
+                  "flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 group",
+                  isActive
+                    ? "bg-primary/10 text-primary shadow-sm"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                <item.icon
+                  className={cn(
+                    "h-5 w-5 transition-colors",
+                    isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                  )}
+                />
+                {item.label}
+                {isActive && (
+                  <div className="ml-auto h-1.5 w-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(var(--primary),0.8)]" />
+                )}
+              </a>
+            </Link>
+          );
+        })}
+      </div>
+      {/* ... pro plan card ... */}
+    </div>
+  );
+  return (
+    <div className="min-h-screen bg-background flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:block w-64 border-r border-border/50 bg-card/30 backdrop-blur-xl fixed h-full z-30">
+        <NavContent />
+      </aside>
+      {/* Mobile Header & Content */}
+      <div className="flex-1 md:ml-64 flex flex-col min-h-screen">
+        <header className="md:hidden h-16 border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0 z-40 px-4 flex items-center justify-between">
+           {/* Mobile Header Content */}
+        </header>
+        <main className="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+3. Dashboard Page (client/src/pages/Dashboard.tsx)
+Displays stats, charts, and recent words using recharts and framer-motion.
+
+import { motion } from "framer-motion";
+import { words, userStats, activityData } from "@/lib/mockData";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Flame, Target, Trophy, TrendingUp, BookOpen } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, XAxis, ResponsiveContainer, Tooltip } from "recharts";
+import { Link } from "wouter";
+export default function Dashboard() {
+  return (
+    <div className="space-y-8">
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Welcome back, Alex</h1>
+          <p className="text-muted-foreground mt-1">You've learned <span className="text-primary font-medium">{userStats.totalWordsLearned} words</span> so far.</p>
+        </div>
+        {/* Streak Badge & Action Button */}
+      </div>
+      {/* Stats Grid */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {/* ... Stats Cards (Daily Goal, Accuracy, XP, Words Mastered) ... */}
+      </div>
+      <div className="grid gap-8 md:grid-cols-7">
+        {/* Chart Area */}
+        <Card className="md:col-span-4 border-none shadow-none bg-transparent">
+           {/* Recharts AreaChart Implementation */}
+        </Card>
+        {/* Recent Words List */}
+        <Card className="md:col-span-3 glass-card">
+          <CardHeader>
+            <CardTitle>Recent Words</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {words.slice(0, 4).map((word, i) => (
+                <motion.div 
+                  key={word.id}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.1 }}
+                  className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50..."
+                >
+                  {/* Word Details */}
+                </motion.div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+4. Vocabulary Page (client/src/pages/Vocabulary.tsx)
+Searchable list with filtering and expandable details.
+
+// ... imports
+export default function Vocabulary() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState<string>("all");
+  const [expandedWord, setExpandedWord] = useState<string | null>(null);
+  // Filter Logic
+  const filteredWords = words.filter((word) => {
+    // ... filtering logic
+  });
+  return (
+    <div className="space-y-6">
+      {/* Header & Filter Bar */}
+      
+      {/* Word Grid */}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <AnimatePresence>
+          {filteredWords.map((word) => (
+            <motion.div key={word.id} layout ...>
+              <Card className="...">
+                {/* Card Content with AnimatePresence for expansion */}
+              </Card>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+5. Practice Page (client/src/pages/Practice.tsx)
+Interactive flashcards with 3D flip animations and spaced repetition logic.
+
+// ... imports including generatedImage
+export default function Practice() {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  // ... other state
+  // Handlers for next/reset
+  if (isComplete) {
+    return (
+       // Completion Screen
+    );
+  }
+  return (
+    <div className="max-w-4xl mx-auto space-y-8">
+      {/* Progress Bar */}
+      
+      {/* Flashcard Area with 3D Transform */}
+      <div className="relative h-[400px] w-full perspective-1000">
+        <div onClick={() => setIsFlipped(!isFlipped)} ...>
+          <motion.div
+            animate={{ rotateY: isFlipped ? 180 : 0 }}
+            style={{ transformStyle: 'preserve-3d' }}
+            ...
+          >
+            {/* Front of Card (Term + Hint + AI Image) */}
+            
+            {/* Back of Card (Definition + Example) */}
+          </motion.div>
+        </div>
+      </div>
+      {/* Controls (Still Learning / I Know It) */}
+    </div>
+  );
+}
+
+6. CSS Theme (client/src/index.css)
+Custom styling setup using Tailwind CSS v4 variables.
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+  /* Custom Color Tokens mapping to HSL variables */
+  --color-background: hsl(var(--background));
+  --color-primary: hsl(var(--primary));
+  /* ... other tokens ... */
+  --font-sans: 'Outfit', 'Inter', sans-serif;
+  --font-serif: 'Lora', serif;
+}
+:root {
+  /* Light Mode Variables */
+  --background: 210 20% 98%;
+  --primary: 250 80% 55%; /* AI Violet */
+  --secondary: 190 80% 45%; /* Smart Cyan */
+  /* ... */
+}
+.dark {
+  /* Dark Mode Variables */
+  --background: 222 47% 8%;
+  /* ... */
+}
+@layer base {
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    /* Subtle background gradient */
+    background-image: 
+      radial-gradient(circle at 15% 50%, hsla(var(--primary), 0.08), transparent 25%),
+      radial-gradient(circle at 85% 30%, hsla(var(--secondary), 0.08), transparent 25%);
+    background-attachment: fixed;
+  }
+}
+.glass-card {
+  @apply bg-card/50 backdrop-blur-md border border-white/10 shadow-xl;
+}
